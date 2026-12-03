@@ -1,0 +1,181 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider  = "postgresql"
+  url       = env("DATABASE_URL")
+  directUrl = env("DIRECT_URL")
+}
+
+model Tour {
+  id          Int        @id @default(autoincrement())
+  name        String     @db.VarChar(255)
+  description String?
+  imageUrl    String?
+  packages    Package[]
+}
+
+model Package {
+  id            String     @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  tourId        Int
+  name          String     @db.VarChar(255)
+  description   String
+  overview      String
+  location      String
+  durationDays  Int
+  price         Decimal    @db.Decimal(10, 2)
+  heroImageUrl  String?
+  createdAt     DateTime   @default(now()) @db.Timestamptz(6)
+  updatedAt     DateTime   @updatedAt
+  tour          Tour       @relation(fields: [tourId], references: [id])
+  images        PackageImage[]
+  inclusions    Inclusion[]
+  exclusions    Exclusion[]
+  highlights    Highlight[]
+  dayPlans      DayPlan[]
+  faqs          Faq[]
+  bookings      Booking[]
+}
+
+model PackageImage {
+  id         String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  packageId  String   @db.Uuid
+  url        String
+  altText    String?  @db.VarChar(255)
+  isHero     Boolean  @default(false)
+  package    Package  @relation(fields: [packageId], references: [id])
+}
+
+model Inclusion {
+  id         String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  packageId  String   @db.Uuid
+  text       String
+  package    Package  @relation(fields: [packageId], references: [id])
+}
+
+model Exclusion {
+  id         String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  packageId  String   @db.Uuid
+  text       String
+  package    Package  @relation(fields: [packageId], references: [id])
+}
+
+model Highlight {
+  id         String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  packageId  String   @db.Uuid
+  text       String
+  package    Package  @relation(fields: [packageId], references: [id])
+}
+
+model DayPlan {
+  id          String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  packageId   String   @db.Uuid
+  dayNumber   Int
+  title       String   @db.VarChar(255)
+  description String
+  package     Package  @relation(fields: [packageId], references: [id])
+
+  @@unique([packageId, dayNumber])
+}
+
+model Faq {
+  id         String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  packageId  String   @db.Uuid
+  question   String
+  answer     String
+  package    Package  @relation(fields: [packageId], references: [id])
+}
+
+model Booking {
+  id               String    @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  packageId        String    @db.Uuid
+  tourId           Int?
+  tourName         String    @db.VarChar(255)
+  packageName      String    @db.VarChar(255)
+  userId           String?   @db.Uuid
+  name             String    @db.VarChar(255)
+  email            String    @db.VarChar(255)
+  phone            String    @db.VarChar(20)
+  country          String    @db.VarChar(100) @default("Not specified")
+  gender           String?   @db.VarChar(10)
+  dob              DateTime? @db.Date
+  startDate        DateTime  @db.Date
+  numberOfGuests   Int
+  totalPrice       Decimal   @db.Decimal(10, 2)
+  status           String    @db.VarChar(50)
+  paymentId        String?   @db.VarChar(255)
+  createdAt        DateTime  @default(now()) @db.Timestamptz(6)
+  package          Package   @relation(fields: [packageId], references: [id])
+  guests           Guest[]
+  payments         Payment[]
+}
+
+model Payment {
+  id              String    @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  bookingId       String    @db.Uuid
+  razorpayOrderId String    @db.VarChar(255)
+  razorpayPaymentId String?  @db.VarChar(255)
+  razorpaySignature String? @db.VarChar(255)
+  amount          Decimal   @db.Decimal(10, 2)
+  currency        String    @db.VarChar(10) @default("INR")
+  status          String    @db.VarChar(50) @default("created")
+  method          String?   @db.VarChar(50)
+  errorMessage    String?
+  createdAt       DateTime  @default(now()) @db.Timestamptz(6)
+  updatedAt       DateTime  @updatedAt
+  booking         Booking   @relation(fields: [bookingId], references: [id], onDelete: Cascade)
+
+  @@index([bookingId])
+  @@index([razorpayOrderId])
+}
+
+model Guest {
+  id         String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  bookingId  String   @db.Uuid
+  name       String   @db.VarChar(255)
+  gender     String   @db.VarChar(10)
+  dob        DateTime @db.Date
+  createdAt  DateTime @default(now()) @db.Timestamptz(6)
+  booking    Booking  @relation(fields: [bookingId], references: [id], onDelete: Cascade)
+}
+
+model Contact {
+  id         String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  name       String   @db.VarChar(255)
+  email      String   @db.VarChar(255)
+  message    String
+  createdAt  DateTime @default(now()) @db.Timestamptz(6)
+}
+
+model Complaint {
+  id               String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  name             String   @db.VarChar(255)
+  email            String   @db.VarChar(255)
+  bookingReference String?  @db.VarChar(255)
+  complaint        String
+  status           String   @default("open") @db.VarChar(50)
+  createdAt        DateTime @default(now()) @db.Timestamptz(6)
+}
+
+model Inquiry {
+  id               String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  fullName         String   @db.VarChar(255)
+  email            String   @db.VarChar(255)
+  phone            String   @db.VarChar(30)
+  destination      String   @db.VarChar(255)
+  travelDate       DateTime @db.Date
+  numberOfAdults   Int
+  numberOfChildren Int
+  message          String?
+  createdAt        DateTime @default(now()) @db.Timestamptz(6)
+}
+
+model LandingImage {
+  id         String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  url        String
+  altText    String?  @db.VarChar(255)
+  order      Int      // sequence for swiping
+  isActive   Boolean  @default(true) // easy to disable temporarily
+  createdAt  DateTime @default(now()) @db.Timestamptz(6)
+}
